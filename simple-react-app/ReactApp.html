@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simple React App</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <style>
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: #0f172a; color: #e2e8f0; }
+    .container { max-width: 600px; margin: auto; }
+    h1 { color: #38bdf8; }
+    button { padding: 10px 20px; background: #0ea5e9; border: none; border-radius: 6px; color: white; cursor: pointer; margin: 10px 0; font-size: 14px; }
+    button:hover { background: #38bdf8; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>Hello from the simple React app!</h1>
+    <button id="add" type="button">+ Add Counter</button>
+    <div id="root"></div>
+  </div>
+
+  <script>
+    const { useState } = React;
+
+    function App() {
+      const [count, setCount] = useState(0);
+
+      return (
+        <>
+          <h1>Hello from the simple React app!</h1>
+          <p>Counter: {count}</p>
+          <button id="add" type="button" onClick={() => setCount(count + 1)}>+ Add Counter</button>
+          <button id="reset" type="button" onClick={() => setCount(0)}>Reset</button>
+        </>
+      );
+    }
+
+    root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>

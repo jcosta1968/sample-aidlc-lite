@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bursa Dashboard</title>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@headlessui/react@1.7.19/dist/headless.min.js"></script>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --primary: #0ea5e9; --success: #22c55e; --danger: #ef4444; --border: #334155; }
+    * { box-sizing: border-box; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; margin: 0; padding: 20px; background: var(--bg); color: var(--text); }
+    
+    .dashboard { max-width: 960px; margin: auto; display: grid; gap: 16px; }
+    .header { padding: 16px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); margin-bottom: 16px; }
+    h1 { margin: 0 0 8px 0; font-size: 20px; color: var(--primary); }
+    .subtitle { margin: 0; color: #94a3b8; font-size: 13px; }
+    
+    .section-title { padding: 12px 16px; background: var(--card); border-radius: 8px; border-left: 4px solid var(--primary); margin-top: 8px; font-weight: 600; font-size: 14px; }
+    
+    .asset-grid { display: grid; gap: 12px; }
+    .asset-card { padding: 14px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; }
+    .asset-info h3 { margin: 0 0 4px 0; font-size: 15px; }
+    .asset-info p { margin: 0; color: #94a3b8; font-size: 12px; }
+    .price-up { color: var(--success); }
+    .price-down { color: var(--danger); }
+    .action-btns { display: flex; gap: 8px; }
+    
+    button { padding: 6px 12px; background: var(--primary); border: none; border-radius: 4px; color: white; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+    button:hover { filter: brightness(1.1); }
+    button.secondary { background: transparent; border: 1px solid var(--border); }
+    
+    .chart-container { padding: 16px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); height: 200px; }
+    .chart-legend { display: flex; gap: 16px; margin-top: 8px; font-size: 12px; color: #94a3b8; }
+    .legend-item { display: flex; align-items: center; gap: 4px; }
+    .dot { width: 8px; height: 8px; border-radius: 50%; }
+    
+    .details-modal { padding: 20px; background: var(--card); border-radius: 8px; border: 1px solid var(--border); max-width: 500px; margin: 16px auto; }
+    .detail-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
+    .detail-label { color: #94a3b8; }
+    
+    @media (max-width: 600px) {
+      .dashboard { max-width: 100%; }
+    }
+  </style>
+</head>
+<body>
+  <div class="dashboard" id="root"></div>
+
+  <script>
+    const { useState, useEffect } = React;
+
+    // Mock data simulating last session results
+    const historyData = [1234.56, 1289.32, 1276.89, 1301.45, 1298.77, 
+      1312.23, 1325.67, 1318.90, 1342.15, 1335.88, 1328.44, 1355.99,
+      1362.50, 1378.22, 1385.66, 1392.11, 1375.44, 1388.77, 1395.33, 1402.88,
+      1398.55, 1410.22, 1418.67, 1425.33, 1432.88, 1428.55, 1435.99,
+      1442.44, 1448.11];
+
+    function Chart({ data }) {
+      const max = Math.max(...data);
+      const min = Math.min(...data);
+      const range = max - min;
+      
+      return (
+        <div className="chart-container">
+          <svg viewBox="0 0 600 200" style={{ width: '100%', height: '100%', background: '#0f172a' }}>
+            {data.map((val, i) => {
+              const x = (i / (data.length - 1)) * 580;
+              const y = 180 - ((val - min) / range) * 160;
+              return `M ${x} 180 L ${x} ${y}`;
+            }).join(' ')}
+          </svg>
+          <div className="chart-legend">
+            <span className="legend-item"><span className="dot" style={{background: '#0ea5e9'}}></span>Última sesión</span>
+          </div>
+        </div>
+      );
+    }
+
+    function App() {
+      const [assets, setAssets] = useState([]);
+      const [selectedAsset, setSelectedAsset] = useState(null);
+      const [modalOpen, setModalOpen] = useState(false);
+      const [viewingChart, setViewingChart] = useState(false);
+
+      // Sample assets data simulating market quotes
+      const mockAssets = [
+        { id: 1, name: 'SPY', symbol: 'S&P 500 ETF', price: 462.35, change: 1.25, sessions: 3 },
+        { id: 2, name: 'QQQ', symbol: 'Nasdaq 100 ETF', price: 378.92, change: -0.45, sessions: 2 },
+        { id: 3, name: 'AAPL', symbol: 'Apple Inc.', price: 172.63, change: 0.88, sessions: 1 },
+      ];
+
+      const addAsset = (id) => setAssets([...assets, mockAssets[id - 1]]);
+      const removeAsset = (id) => {
+        const idx = assets.findIndex(a => a.id === id);
+        if (idx > -1) setAssets(assets.filter((_, i) => i !== idx));
+      };
+
+      return (
+        <>
+          <div className="header">
+            <h1>📊 Bursa Dashboard</h1>
+            <p className="subtitle">Sesión: {Date.now().toString().slice(-6)}</p>
+          </div>
+
+          <section className="section-title">Activo Seleccionado</section>
+          {assets.length > 0 && (
+            <div className="asset-card" style={{backgroundColor: '#1e293b', borderLeft: '4px solid #0ea5e9'}}>
+              <div className="asset-info">
+                <h3>{assets[0].name}</h3>
+                <p>{assets[0].symbol}</p>
+                <p>Price: <span className={assets[0].change >= 0 ? 'price-up' : 'price-down'}>${assets[0].price.toFixed(2)}</span> 
+                    <span style={{marginLeft: '8px', fontSize: '11px'}}>(${assets[0].change > 0 ? '+' : ''}{assets[0].change}%)</span></p>
+              </div>
+              <div className="action-btns">
+                <button type="button" onClick={() => {setViewingChart(true); setModalOpen(false)}}>Ver Chart (30 sesiones)</button>
+                <button type="button" className="secondary" onClick={() => setModalOpen(true)}>Detalles</button>
+              </div>
+            </div>
+          )}
+
+          <section className="section-title">Lista de Activos</section>
+          <div className="asset-grid">
+            {mockAssets.map(asset => (
+              <div key={asset.id} className="asset-card">
+                <div className="asset-info">
+                  <h3>{asset.name}</h3>
+                  <p>{asset.symbol}</p>
+                  <p>Price: 
+                    <span className={asset.change >= 0 ? 'price-up' : 'price-down'}>${asset.price.toFixed(2)}</span>
+                    <span style={{marginLeft: '8px', fontSize: '11px'}}>({asset.change > 0 ? '+' : ''}{asset.change}%)</span></p>
+                </div>
+                <div className="action-btns">
+                  <button type="button" onClick={() => {setSelectedAsset(asset); setModalOpen(false)}}>Detalles</button>
+                  <button type="button" className="secondary" onClick={() => addAsset(asset.id)}>+ Añadir</button>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Modal for Details or Chart */}
+          {modalOpen && (selectedAsset || viewingChart) ? (
+            <div className="details-modal">
+              <h2 style={{marginTop: 0, marginBottom: '16px', color: '#0ea5e9'}}>{viewingChart ? 'Gráfico - Últimas 30 Sesiones' : `Detalles ${selectedAsset?.name}`}</h2>
+              
+              {viewingChart && (
+                <div style={{textAlign: 'center'}}>
+                  <Chart data={historyData} />
+                </div>
+              )}
+              
+              {!viewingChart && selectedAsset && (
+                <>
+                  <p className="subtitle">Sesiones: {selectedAsset.sessions}</p>
+                  <p className="detail-row"><span className="detail-label">Última sesión:</span><span>$462.35</span></p>
+                  <p className="detail-row"><span className="detail-label">Cambio:</span><span style={{color: selectedAsset.change >= 0 ? '#22c55e' : '#ef4444'}}>{selectedAsset.change > 0 ? '+' : ''}{selectedAsset.change}%</span></p>
+                  <div className="chart-container" style={{marginTop: '16px'}}>
+                    <svg viewBox="0 0 300 150">
+                      {historyData.map((val, i) => {
+                        const x = (i / 29) * 280;
+                        const y = 140 - ((val - 1200) / 300) * 140;
+                        return `M ${x} 140 L ${x} ${y}`;
+                      }).join(' ')}
+                    </svg>
+                  </div>
+                </>
+              )}
+              
+              <button type="button" onClick={() => setModalOpen(false)} style={{marginTop: '16px', width: '100%'}}>Cerrar</button>
+            </div>
+          ) : null}
+
+          {assets.length === 0 && (
+            <div className="section-title">No hay activos seleccionados</div>
+          )}
+        </>
+      );
+    }
+
+    const root = ReactDOM.createRoot(document.getElementById('root'));
+    root.render(React.createElement(App));
+  </script>
+</body>
+</html>
