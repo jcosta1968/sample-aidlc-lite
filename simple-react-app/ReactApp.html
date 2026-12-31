@@ -16,8 +16,6 @@
 </head>
 <body>
   <div class="container">
-    <h1>Hello from the simple React app!</h1>
-    <button id="add" type="button">+ Add Counter</button>
     <div id="root"></div>
   </div>
 
@@ -27,17 +25,25 @@
     function App() {
       const [count, setCount] = useState(0);
 
-      return (
-        <>
-          <h1>Hello from the simple React app!</h1>
-          <p>Counter: {count}</p>
-          <button id="add" type="button" onClick={() => setCount(count + 1)}>+ Add Counter</button>
-          <button id="reset" type="button" onClick={() => setCount(0)}>Reset</button>
-        </>
+      return React.createElement(
+        React.Fragment,
+        null,
+        React.createElement("h1", null, "Hello from the simple React app!"),
+        React.createElement("p", null, "Counter: ", count),
+        React.createElement(
+          "button",
+          { id: "add", type: "button", onClick: () => setCount(count + 1) },
+          "+ Add Counter"
+        ),
+        React.createElement(
+          "button",
+          { id: "reset", type: "button", onClick: () => setCount(0) },
+          "Reset"
+        )
       );
     }
 
-    root = ReactDOM.createRoot(document.getElementById('root'));
+    const root = ReactDOM.createRoot(document.getElementById('root'));
     root.render(React.createElement(App));
   </script>
 </body>
