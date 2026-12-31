@@ -6,7 +6,7 @@
   <title>Bursa Dashboard</title>
   <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
   <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
-  <script src="https://unpkg.com/@headlessui/react@1.7.19/dist/headless.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
   <style>
     :root { --bg: #0f172a; --card: #1e293b; --text: #e2e8f0; --primary: #0ea5e9; --success: #22c55e; --danger: #ef4444; --border: #334155; }
     * { box-sizing: border-box; }
@@ -48,8 +48,8 @@
 <body>
   <div class="dashboard" id="root"></div>
 
-  <script>
-    const { useState, useEffect } = React;
+  <script type="text/babel">
+    const { useState } = React;
 
     // Mock data simulating last session results
     const historyData = [1234.56, 1289.32, 1276.89, 1301.45, 1298.77, 
@@ -61,16 +61,24 @@
     function Chart({ data }) {
       const max = Math.max(...data);
       const min = Math.min(...data);
-      const range = max - min;
+      const range = max - min || 1;
+      const points = data.map((val, i) => {
+        const x = 10 + (i / (data.length - 1)) * 580;
+        const y = 180 - ((val - min) / range) * 160;
+        return `${x},${y}`;
+      }).join(' ');
       
       return (
         <div className="chart-container">
           <svg viewBox="0 0 600 200" style={{ width: '100%', height: '100%', background: '#0f172a' }}>
-            {data.map((val, i) => {
-              const x = (i / (data.length - 1)) * 580;
-              const y = 180 - ((val - min) / range) * 160;
-              return `M ${x} 180 L ${x} ${y}`;
-            }).join(' ')}
+            <polyline
+              points={points}
+              fill="none"
+              stroke="#0ea5e9"
+              strokeWidth="3"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
           </svg>
           <div className="chart-legend">
             <span className="legend-item"><span className="dot" style={{background: '#0ea5e9'}}></span>Última sesión</span>
@@ -92,7 +100,12 @@
         { id: 3, name: 'AAPL', symbol: 'Apple Inc.', price: 172.63, change: 0.88, sessions: 1 },
       ];
 
-      const addAsset = (id) => setAssets([...assets, mockAssets[id - 1]]);
+      const addAsset = (id) => {
+        const asset = mockAssets.find(item => item.id === id);
+        if (asset && !assets.some(item => item.id === id)) {
+          setAssets([...assets, asset]);
+        }
+      };
       const removeAsset = (id) => {
         const idx = assets.findIndex(a => a.id === id);
         if (idx > -1) setAssets(assets.filter((_, i) => i !== idx));
@@ -115,8 +128,8 @@
                     <span style={{marginLeft: '8px', fontSize: '11px'}}>(${assets[0].change > 0 ? '+' : ''}{assets[0].change}%)</span></p>
               </div>
               <div className="action-btns">
-                <button type="button" onClick={() => {setViewingChart(true); setModalOpen(false)}}>Ver Chart (30 sesiones)</button>
-                <button type="button" className="secondary" onClick={() => setModalOpen(true)}>Detalles</button>
+                <button type="button" onClick={() => {setSelectedAsset(assets[0]); setViewingChart(true); setModalOpen(true)}}>Ver Chart (30 sesiones)</button>
+                <button type="button" className="secondary" onClick={() => {setSelectedAsset(assets[0]); setViewingChart(false); setModalOpen(true)}}>Detalles</button>
               </div>
             </div>
           )}
@@ -133,7 +146,7 @@
                     <span style={{marginLeft: '8px', fontSize: '11px'}}>({asset.change > 0 ? '+' : ''}{asset.change}%)</span></p>
                 </div>
                 <div className="action-btns">
-                  <button type="button" onClick={() => {setSelectedAsset(asset); setModalOpen(false)}}>Detalles</button>
+                  <button type="button" onClick={() => {setSelectedAsset(asset); setViewingChart(false); setModalOpen(true)}}>Detalles</button>
                   <button type="button" className="secondary" onClick={() => addAsset(asset.id)}>+ Añadir</button>
                 </div>
               </div>
@@ -154,21 +167,24 @@
               {!viewingChart && selectedAsset && (
                 <>
                   <p className="subtitle">Sesiones: {selectedAsset.sessions}</p>
-                  <p className="detail-row"><span className="detail-label">Última sesión:</span><span>$462.35</span></p>
+                  <p className="detail-row"><span className="detail-label">Última sesión:</span><span>${selectedAsset.price.toFixed(2)}</span></p>
                   <p className="detail-row"><span className="detail-label">Cambio:</span><span style={{color: selectedAsset.change >= 0 ? '#22c55e' : '#ef4444'}}>{selectedAsset.change > 0 ? '+' : ''}{selectedAsset.change}%</span></p>
                   <div className="chart-container" style={{marginTop: '16px'}}>
                     <svg viewBox="0 0 300 150">
-                      {historyData.map((val, i) => {
-                        const x = (i / 29) * 280;
-                        const y = 140 - ((val - 1200) / 300) * 140;
-                        return `M ${x} 140 L ${x} ${y}`;
-                      }).join(' ')}
+                      <polyline
+                        points={historyData.map((val, i) => `${10 + (i / 29) * 280},${140 - ((val - 1200) / 300) * 140}`).join(' ')}
+                        fill="none"
+                        stroke="#0ea5e9"
+                        strokeWidth="3"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
                     </svg>
                   </div>
                 </>
               )}
               
-              <button type="button" onClick={() => setModalOpen(false)} style={{marginTop: '16px', width: '100%'}}>Cerrar</button>
+              <button type="button" onClick={() => {setModalOpen(false); setViewingChart(false)}} style={{marginTop: '16px', width: '100%'}}>Cerrar</button>
             </div>
           ) : null}
 
